@@ -8,6 +8,7 @@ struct StudioView: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var store: Store
     @StateObject private var engine = SpeechEngine()
+    @StateObject private var pdf = PdfImportController()
 
     @State private var text = ""
     @State private var title = ""
@@ -60,6 +61,7 @@ struct StudioView: View {
         .onDisappear {
             if sourceTextId == nil { settings.draft = text }
             engine.stop()
+            pdf.detach()   // لغو بی‌صدای استخراج و آزادسازی منابع PDF
         }
         .task(id: StatsKey(text: text, title: title, pause: settings.pauseScale, rate: settings.rate, persona: settings.personaId)) {
             do { try await Task.sleep(nanoseconds: 250_000_000) } catch { return }
@@ -88,6 +90,11 @@ struct StudioView: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: showSamples)
+        .overlay { PdfImportOverlay(controller: pdf) }
+        .sheet(isPresented: $pdf.showPicker) {
+            PdfDocumentPicker(onPick: { pdf.picked($0) }, onCancel: { pdf.pickerCancelled() })
+                .ignoresSafeArea()
+        }
         .materialDialog(isPresented: $showSave) {
             TextEditSheet(heading: sourceTextId != nil ? "به‌روزرسانی متن" : "ذخیرهٔ متن", title: title, content: text) { newTitle, content in
                 if let id = sourceTextId {
@@ -150,6 +157,14 @@ struct StudioView: View {
                           inserter: inserter)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.slate50))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.slate200, lineWidth: 1))
+                .overlay {
+                    // گزینهٔ PDF: پایین و سمت چپ کادر؛ فقط Overlay است و اندازهٔ کادر را تغییر نمی‌دهد
+                    PdfEditorBadge(visible: text.isBlankText) { pdf.beginPicking() }
+                        .padding(.leading, 10)
+                        .padding(.bottom, 8)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
                 .padding(.top, 8)
 
             Text(statsText)
@@ -410,12 +425,26 @@ struct StudioView: View {
             text = settings.draft
         }
         hasMarks = Diacritizer.hasDiacritics(text)
+        pdf.bind(currentText: { text },
+                 apply: { applyPdfText($0) },
+                 toast: { message, seconds in model.toast(message, seconds: seconds) })
         engine.onComplete = { online, ms in
             let p = Personas.get(settings.personaId)
             store.addHistory(title: title, content: text.trimmed, voiceLabel: "\(p.name) — \(p.tagline)",
                              online: online, durationMs: ms)
             model.toast("خواندن متن به پایان رسید ✨")
         }
+    }
+
+    /// انتقال یک‌باره و کامل متن PDF به ویرایشگر (مثل بارگذاری یک متن تازه)
+    private func applyPdfText(_ newText: String) -> Bool {
+        engine.stop()
+        text = newText
+        title = ""
+        sourceTextId = nil
+        unknownWords = []
+        segments = []
+        return text.lengthU16 == newText.lengthU16
     }
 
     private func updateStats() async {
