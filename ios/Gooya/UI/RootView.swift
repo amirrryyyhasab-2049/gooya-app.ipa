@@ -142,6 +142,27 @@ struct DrawerView: View {
                         .background(Capsule().fill(model.screen == screen ? Color.tonalBg : Color.clear))
                     }
                     .buttonStyle(.plain)
+
+                    // «PDF»: درست زیر «استودیو گفتار»؛ کتابخانهٔ PDF هنوز نیامده، پس فقط پیام «به‌زودی»
+                    if screen == .studio {
+                        Button {
+                            withAnimation(.easeOut(duration: 0.22)) { model.drawerOpen = false }
+                            model.toast(PdfStrings.soonMessage, seconds: 5)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "doc.richtext")
+                                    .font(.system(size: 20))
+                                    .frame(width: 28)
+                                Text("PDF")
+                                    .font(.vazir(15))
+                                Spacer()
+                            }
+                            .foregroundColor(.onSurfaceVariant)
+                            .padding(.horizontal, 16)
+                            .frame(height: 56)
+                        }
+                        .buttonStyle(PressStateStyle(shape: Capsule(), layer: .slate400, pressedOpacity: 0.14))
+                    }
                 }
 
                 // گزینهٔ «به‌زودی»: صفحه‌ای باز نمی‌شود؛ فقط منو بسته می‌شود و پیام دوستانه نشان داده می‌شود
