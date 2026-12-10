@@ -91,10 +91,6 @@ struct StudioView: View {
         }
         .animation(.easeOut(duration: 0.18), value: showSamples)
         .overlay { PdfImportOverlay(controller: pdf) }
-        .sheet(isPresented: $pdf.showPicker) {
-            PdfDocumentPicker(onPick: { pdf.picked($0) }, onCancel: { pdf.pickerCancelled() })
-                .ignoresSafeArea()
-        }
         .materialDialog(isPresented: $showSave) {
             TextEditSheet(heading: sourceTextId != nil ? "به‌روزرسانی متن" : "ذخیرهٔ متن", title: title, content: text) { newTitle, content in
                 if let id = sourceTextId {
