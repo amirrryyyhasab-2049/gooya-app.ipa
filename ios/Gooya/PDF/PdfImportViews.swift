@@ -97,36 +97,51 @@ struct PdfEditorBadge: View {
     }
 }
 
-// MARK: - انتخاب‌گر فایل استاندارد iOS (فقط PDF؛ بدون مجوز اضافه)
+// MARK: - انتخاب‌گر فایل استاندارد iOS (مستقیم با UIKit؛ فقط PDF؛ بدون مجوز اضافه)
 
-struct PdfDocumentPicker: UIViewControllerRepresentable {
-    let onPick: (URL) -> Void
-    let onCancel: () -> Void
+/// انتخاب‌گر را مستقیماً روی بالاترین ViewController نشان می‌دهد (نه با .sheet در SwiftUI) تا بین بسته‌شدن
+/// خودکار انتخاب‌گر و حالت Binding سیستم تداخلی پیش نیاید. فایل انتخاب‌شده به‌صورت «کپی موقت» تحویل
+/// می‌شود (asCopy) که بدون دسترسی Security-Scoped و در هر نوع نصب کار می‌کند؛ کپی پس از پایان پاک می‌شود.
+final class PdfPickerPresenter: NSObject, UIDocumentPickerDelegate {
+    private var onPick: ((URL) -> Void)?
+    private var onCancel: (() -> Void)?
 
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let vc = UIDocumentPickerViewController(forOpeningContentTypes: [.pdf], asCopy: false)
-        vc.allowsMultipleSelection = false
-        vc.delegate = context.coordinator
-        return vc
+    /// false یعنی ViewController مناسب برای نمایش پیدا نشد
+    func present(onPick: @escaping (URL) -> Void, onCancel: @escaping () -> Void) -> Bool {
+        guard let top = Self.topViewController() else { return false }
+        self.onPick = onPick
+        self.onCancel = onCancel
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.pdf], asCopy: true)
+        picker.allowsMultipleSelection = false
+        picker.delegate = self
+        top.present(picker, animated: true)
+        return true
     }
 
-    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {
-        context.coordinator.parent = self
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        let handler = onPick
+        let cancel = onCancel
+        onPick = nil
+        onCancel = nil
+        DispatchQueue.main.async {
+            if let url = urls.first { handler?(url) } else { cancel?() }
+        }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        let cancel = onCancel
+        onPick = nil
+        onCancel = nil
+        DispatchQueue.main.async { cancel?() }
+    }
 
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        var parent: PdfDocumentPicker
-        init(_ parent: PdfDocumentPicker) { self.parent = parent }
-
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            if let url = urls.first { parent.onPick(url) } else { parent.onCancel() }
-        }
-
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-            parent.onCancel()
-        }
+    private static func topViewController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let active = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        let window = active?.windows.first { $0.isKeyWindow } ?? active?.windows.first
+        var top = window?.rootViewController
+        while let presented = top?.presentedViewController { top = presented }
+        return top
     }
 }
 
