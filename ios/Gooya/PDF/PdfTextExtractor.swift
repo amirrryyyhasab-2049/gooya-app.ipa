@@ -52,11 +52,15 @@ enum PdfImportError: Error, Equatable {
 final class PdfFileAccess {
     let url: URL
     private var started: Bool
+    /// فقط وقتی فایل یک «کپی موقت» داخل پوشهٔ tmp خود برنامه باشد true است؛ فایل اصلی کاربر هرگز حذف نمی‌شود
+    private var ownsTempCopy: Bool
     private let lock = NSLock()
 
     init(url: URL) {
         self.url = url
         self.started = url.startAccessingSecurityScopedResource()
+        let tmp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().path
+        self.ownsTempCopy = url.resolvingSymlinksInPath().path.hasPrefix(tmp)
     }
 
     func release() {
@@ -65,6 +69,10 @@ final class PdfFileAccess {
         if started {
             url.stopAccessingSecurityScopedResource()
             started = false
+        }
+        if ownsTempCopy {
+            try? FileManager.default.removeItem(at: url)
+            ownsTempCopy = false
         }
     }
 
