@@ -55,7 +55,8 @@ final class PdfImportController: ObservableObject {
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var progress = Progress()
     @Published private(set) var extractionComplete = false
-    @Published var showPicker = false
+    private let picker = PdfPickerPresenter()
+    private var isPickerOpen = false
 
     // ارتباط با استودیو (با detach() آزاد می‌شود تا چرخهٔ نگه‌داری نماند)
     private var currentText: () -> String = { "" }
@@ -92,17 +93,23 @@ final class PdfImportController: ObservableObject {
     // MARK: انتخاب فایل
 
     func beginPicking() {
-        guard phase == .idle, !showPicker else { return }   // جلوگیری از اجرای هم‌زمان
+        guard phase == .idle, !isPickerOpen else { return }   // جلوگیری از اجرای هم‌زمان
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        showPicker = true
+        isPickerOpen = true
+        let shown = picker.present(onPick: { [weak self] url in self?.picked(url) },
+                                   onCancel: { [weak self] in self?.pickerCancelled() })
+        DebugLog.write(shown ? "pdf: picker shown" : "pdf: picker could not be shown")
+        if !shown { isPickerOpen = false; fail(.unknown) }
     }
 
     func pickerCancelled() {
-        showPicker = false      // هیچ تغییری در متن یا وضعیت صفحه
+        isPickerOpen = false    // هیچ تغییری در متن یا وضعیت صفحه
+        DebugLog.write("pdf: picker cancelled")
     }
 
     func picked(_ url: URL) {
-        showPicker = false
+        isPickerOpen = false
+        DebugLog.write("pdf: file picked")
         guard phase == .idle else { return }
         teardown()
         access = PdfFileAccess(url: url)
@@ -123,6 +130,7 @@ final class PdfImportController: ObservableObject {
 
     func chooseSimple() {
         guard phase == .chooseType, let url = access?.url else { return }
+        DebugLog.write("pdf: extraction started")
         let sid = UUID()
         session = sid
         progress = Progress()
@@ -157,7 +165,7 @@ final class PdfImportController: ObservableObject {
     }
 
     private func abortSilently() {
-        showPicker = false
+        isPickerOpen = false
         teardown()
         phase = .idle
     }
