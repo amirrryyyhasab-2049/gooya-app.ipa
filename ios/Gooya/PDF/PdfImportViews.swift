@@ -102,23 +102,35 @@ struct PdfEditorBadge: View {
 /// انتخاب‌گر را مستقیماً روی بالاترین ViewController نشان می‌دهد (نه با .sheet در SwiftUI) تا بین بسته‌شدن
 /// خودکار انتخاب‌گر و حالت Binding سیستم تداخلی پیش نیاید. فایل انتخاب‌شده به‌صورت «کپی موقت» تحویل
 /// می‌شود (asCopy) که بدون دسترسی Security-Scoped و در هر نوع نصب کار می‌کند؛ کپی پس از پایان پاک می‌شود.
-final class PdfPickerPresenter: NSObject, UIDocumentPickerDelegate {
+final class PdfPickerPresenter: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
     private var onPick: ((URL) -> Void)?
     private var onCancel: (() -> Void)?
 
     /// false یعنی ViewController مناسب برای نمایش پیدا نشد
     func present(onPick: @escaping (URL) -> Void, onCancel: @escaping () -> Void) -> Bool {
         guard let top = Self.topViewController() else { return false }
+        if top is UIDocumentPickerViewController { return true }   // انتخاب‌گر هم‌اکنون باز است
         self.onPick = onPick
         self.onCancel = onCancel
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.pdf], asCopy: true)
         picker.allowsMultipleSelection = false
         picker.delegate = self
+        picker.presentationController?.delegate = self   // بستن با کشیدن به پایین هم گزارش شود
         top.present(picker, animated: true)
         return true
     }
 
+    /// کاربر انتخاب‌گر را با کشیدن به پایین بست (در این حالت delegate اصلی صدا زده نمی‌شود)
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        DebugLog.write("pdf: picker dismissed by swipe")
+        let cancel = onCancel
+        onPick = nil
+        onCancel = nil
+        DispatchQueue.main.async { cancel?() }
+    }
+
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        DebugLog.write("pdf: delegate didPick count=\(urls.count)")
         let handler = onPick
         let cancel = onCancel
         onPick = nil
@@ -129,6 +141,7 @@ final class PdfPickerPresenter: NSObject, UIDocumentPickerDelegate {
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        DebugLog.write("pdf: delegate cancelled")
         let cancel = onCancel
         onPick = nil
         onCancel = nil
@@ -180,6 +193,7 @@ struct PdfImportOverlay: View {
                 PdfTypeDialog(onSimple: { controller.chooseSimple() },
                               onSoon: { controller.chooseComingSoon() },
                               onClose: { controller.closeTypeDialog() })
+                    .onAppear { DebugLog.write("pdf: type dialog shown") }
             case .extracting:
                 PdfProgressDialog(controller: controller)
             case .confirmLarge:
