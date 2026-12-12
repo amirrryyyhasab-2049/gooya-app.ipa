@@ -51,6 +51,9 @@ final class PdfImportController: ObservableObject {
     }
 
     static let largeWordLimit = 100_000
+    /// عیب‌یابی موقت: با true بودن، دریافت یا لغو انتخاب فایل با یک پیام کوتاه نشان داده می‌شود
+    /// (برای تست روی شبیه‌ساز راه دور که دسترسی به فایل Log سخت است). پس از رفع مشکل false کنید.
+    static let diagnosticToasts = true
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var progress = Progress()
@@ -105,15 +108,21 @@ final class PdfImportController: ObservableObject {
     func pickerCancelled() {
         isPickerOpen = false    // هیچ تغییری در متن یا وضعیت صفحه
         DebugLog.write("pdf: picker cancelled")
+        if Self.diagnosticToasts { toast("انتخاب فایل لغو شد", 2.5) }
     }
 
     func picked(_ url: URL) {
         isPickerOpen = false
         DebugLog.write("pdf: file picked")
-        guard phase == .idle else { return }
+        if Self.diagnosticToasts { toast("فایل PDF دریافت شد", 2.5) }
+        guard phase == .idle else {
+            DebugLog.write("pdf: picked ignored, phase not idle")
+            return
+        }
         teardown()
         access = PdfFileAccess(url: url)
         phase = .chooseType
+        DebugLog.write("pdf: phase chooseType")
     }
 
     // MARK: پنجرهٔ نوع
