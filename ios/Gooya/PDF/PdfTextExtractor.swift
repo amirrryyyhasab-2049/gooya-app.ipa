@@ -98,6 +98,7 @@ enum PdfTextCleaner {
 
     /// یکسان‌سازی نویسه‌ها: خط‌جدیدها، فاصله‌ها، نویسه‌های نامرئی جهت‌دهی، و فرم‌های نمایشی عربی/فارسی.
     /// نیم‌فاصله (U+200C) و U+200D عمداً حفظ می‌شوند.
+    /// U+FFFC (نویسهٔ «شیء» که PDFKit گاهی آخر خط‌های ترازشده می‌گذارد و به شکل جعبهٔ OBJ دیده می‌شود) حذف می‌شود.
     static func normalizeScalars(_ raw: String) -> String {
         var out = String.UnicodeScalarView()
         var prevCR = false
@@ -112,7 +113,7 @@ enum PdfTextCleaner {
             case 0x09, 0xA0, 0x2000...0x200A, 0x202F, 0x205F, 0x3000:
                 out.append(" ")
             case 0x00...0x08, 0x0E...0x1F, 0x7F, 0xAD, 0x200B, 0x200E, 0x200F, 0x061C,
-                 0x202A...0x202E, 0x2066...0x2069, 0xFEFF, 0xFFFE, 0xFFFF:
+                 0x202A...0x202E, 0x2066...0x2069, 0x2060, 0xFEFF, 0xFFFC, 0xFFFE, 0xFFFF:
                 continue
             case 0xFB50...0xFDFF, 0xFE70...0xFEFE:
                 // PDFهای فارسی اغلب حروف را به شکل «فرم نمایشی» نگه می‌دارند؛ به حرف پایه تبدیل می‌شود
