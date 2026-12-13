@@ -65,29 +65,61 @@ struct PdfGlyph: View {
 
 // MARK: - گزینهٔ PDF داخل کادر ویرایش (Overlay؛ اندازه و چیدمان صفحه را تغییر نمی‌دهد)
 
+/// آیکون کوچک برگهٔ PDF کنار نوشتهٔ دکمه (گوشهٔ تاخورده، دو خط و نوشتهٔ ریز PDF)
+private struct PdfMiniDocIcon: View {
+    var body: some View {
+        ZStack {
+            PdfPageShape().fill(Color.white.opacity(0.16))
+            PdfFoldShape().fill(Color.white.opacity(0.92))
+            VStack(alignment: .leading, spacing: 2.5) {
+                Capsule().fill(Color.white.opacity(0.9)).frame(width: 9, height: 1.6)
+                Capsule().fill(Color.white.opacity(0.9)).frame(width: 6, height: 1.6)
+                Spacer(minLength: 0)
+                Text("PDF")
+                    .font(.system(size: 6.5, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.92))
+            }
+            .padding(.top, 7)
+            .padding(.bottom, 2.5)
+            .padding(.leading, 3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(width: 17, height: 22)
+    }
+}
+
+/// دکمهٔ PDF داخل کادر ویرایش؛ هم‌شکل نسخهٔ اندروید: کپسول گرادیانی نیلی←بنفش با حاشیهٔ روشن و هالهٔ نرم
 struct PdfEditorBadge: View {
     let visible: Bool
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+
+    private static let indigo = Color(fixedHex: 0x4F46E5)
+    private static let violet = Color(fixedHex: 0x7C3AED)
+    private static let border = Color(fixedHex: 0xA5B4FC)
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "doc.text.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(pdfGradient)
+            HStack(spacing: 10) {
                 Text("PDF")
-                    .font(.vazir(13, bold: true))
-                    .foregroundColor(.indigo600)
+                    .font(.system(size: 21, weight: .heavy))
+                    .tracking(-0.3)
+                    .foregroundColor(.white)
+                PdfMiniDocIcon()
             }
-            .padding(.horizontal, 14)
-            .frame(height: 40)
-            .background(Capsule().fill(Color.indigo600.opacity(0.10)))
-            .overlay(Capsule().stroke(Color.pdfViolet.opacity(0.5), lineWidth: 1))
-            .shadow(color: Color.pdfViolet.opacity(0.35), radius: 7)
+            .padding(.horizontal, 16)
+            .frame(height: 46)
+            .background(
+                Capsule().fill(LinearGradient(colors: [Self.indigo, Self.violet],
+                                              startPoint: .leading, endPoint: .trailing))
+            )
+            .overlay(Capsule().strokeBorder(Self.border.opacity(0.9), lineWidth: 1.5))
+            // هالهٔ نرم لاوندری دور دکمه (در تم تاریک کمی پررنگ‌تر)
+            .shadow(color: Self.violet.opacity(scheme == .dark ? 0.55 : 0.32), radius: 14)
             .contentShape(Capsule())
         }
-        .buttonStyle(PressStateStyle(shape: Capsule(), layer: .indigo600))
+        .buttonStyle(PressStateStyle(shape: Capsule(), layer: .black, pressedOpacity: 0.18))
         .opacity(visible ? 1 : 0)
         .scaleEffect(reduceMotion ? 1 : (visible ? 1 : 0.85))
         .allowsHitTesting(visible)
