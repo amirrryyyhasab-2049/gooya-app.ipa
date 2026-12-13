@@ -94,6 +94,10 @@ enum PdfTextCleaner {
     /// هیچ واژه‌ای حذف یا عوض نمی‌شود). برای دریافت دقیق خط‌های PDF مقدار را false کنید.
     static let joinWrappedLines = true
 
+    /// بعضی PDFها نیم‌فاصله را ذخیره نمی‌کنند یا PDFKit آن را می‌اندازد (میگویند / مهارتها).
+    /// true: فقط قاعده‌های بسیار مطمئن اجرا می‌شود (می‌/نمی‌ + فعل، «ها» بعد از حرف چسبان)؛ جزئیات در PersianHalfSpace.swift
+    static let restoreHalfSpaces = true
+
     // MARK: نویسه‌ها
 
     /// یکسان‌سازی نویسه‌ها: خط‌جدیدها، فاصله‌ها، نویسه‌های نامرئی جهت‌دهی، و فرم‌های نمایشی عربی/فارسی.
@@ -175,7 +179,8 @@ enum PdfTextCleaner {
         var lines: [String] = []
         var maxLen = 0
         for sub in normalized.split(separator: "\n", omittingEmptySubsequences: false) {
-            let line = tidyLine(sub)
+            let tidy = tidyLine(sub)
+            let line = restoreHalfSpaces ? PersianHalfSpace.restore(in: tidy) : tidy
             lines.append(line)
             maxLen = max(maxLen, line.utf16.count)
         }
