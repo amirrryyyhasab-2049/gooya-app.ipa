@@ -100,6 +100,19 @@ extension View {
 }
 """
 
+SIZE_NEEDLE = "    func sizeThatFits(_ proposal: ProposedViewSize, uiView:"
+
+
+def guard_size_that_fits(rel: str) -> None:
+    text = read(rel)
+    if SIZE_NEEDLE not in text:
+        fail(f"sizeThatFits not found in {rel}")
+        return
+    count = text.count(SIZE_NEEDLE)
+    write(rel, text.replace(SIZE_NEEDLE, "    @available(iOS 16.0, *)\n" + SIZE_NEEDLE))
+    print(f"guarded {count} sizeThatFits in {rel}")
+
+
 replace_once("ios/project.yml", OLD_DEPLOY, NEW_DEPLOY)
 replace_once("ios/Gooya/UI/StudioView.swift", OLD_KEYBOARD, NEW_KEYBOARD)
 replace_once("ios/Gooya/UI/Components.swift", OLD_LAYOUT_HEAD, NEW_LAYOUT_HEAD)
@@ -108,6 +121,9 @@ components = read("ios/Gooya/UI/Components.swift")
 if "gooyaDismissKeyboardOnScroll" not in components:
     write("ios/Gooya/UI/Components.swift", components.rstrip("\n") + "\n" + KEYBOARD_HELPER)
     print("appended keyboard helper to ios/Gooya/UI/Components.swift")
+
+guard_size_that_fits("ios/Gooya/UI/Components.swift")
+guard_size_that_fits("ios/Gooya/UI/MaterialField.swift")
 
 if FAILED:
     sys.exit(1)
