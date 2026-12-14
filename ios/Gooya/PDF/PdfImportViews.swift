@@ -65,65 +65,124 @@ struct PdfGlyph: View {
 
 // MARK: - گزینهٔ PDF داخل کادر ویرایش (Overlay؛ اندازه و چیدمان صفحه را تغییر نمی‌دهد)
 
-/// آیکون کوچک برگهٔ PDF کنار نوشتهٔ دکمه (گوشهٔ تاخورده، دو خط و نوشتهٔ ریز PDF)
-private struct PdfMiniDocIcon: View {
-    var body: some View {
-        ZStack {
-            PdfPageShape().fill(Color.white.opacity(0.16))
-            PdfFoldShape().fill(Color.white.opacity(0.92))
-            VStack(alignment: .leading, spacing: 2.5) {
-                Capsule().fill(Color.white.opacity(0.9)).frame(width: 9, height: 1.6)
-                Capsule().fill(Color.white.opacity(0.9)).frame(width: 6, height: 1.6)
-                Spacer(minLength: 0)
-                Text("PDF")
-                    .font(.system(size: 6.5, weight: .semibold))
-                    .foregroundColor(Color.white.opacity(0.92))
+/// آیکون برگهٔ PDF؛ بازسازی دقیق ic_pdf.xml نسخهٔ اندروید (viewport ‏۶۴×۶۴)
+private struct PdfAndroidIcon: View {
+    private enum Part { case page, fold, lines, letters }
+
+    private struct PartShape: Shape {
+        let part: Part
+
+        func path(in rect: CGRect) -> Path {
+            let s = rect.width / 64
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
+            var path = Path()
+            switch part {
+            case .page:
+                path.move(to: p(18, 6))
+                path.addLine(to: p(38, 6))
+                path.addLine(to: p(50, 18))
+                path.addLine(to: p(50, 54))
+                path.addArc(tangent1End: p(50, 58), tangent2End: p(46, 58), radius: 4 * s)
+                path.addLine(to: p(18, 58))
+                path.addArc(tangent1End: p(14, 58), tangent2End: p(14, 54), radius: 4 * s)
+                path.addLine(to: p(14, 10))
+                path.addArc(tangent1End: p(14, 6), tangent2End: p(18, 6), radius: 4 * s)
+                path.closeSubpath()
+            case .fold:
+                path.move(to: p(38, 6))
+                path.addLine(to: p(38, 14))
+                path.addArc(tangent1End: p(38, 18), tangent2End: p(42, 18), radius: 4 * s)
+                path.addLine(to: p(50, 18))
+                path.closeSubpath()
+            case .lines:
+                path.move(to: p(22, 26)); path.addLine(to: p(42, 26))
+                path.move(to: p(22, 32)); path.addLine(to: p(34, 32))
+            case .letters:
+                // P
+                path.move(to: p(21, 50)); path.addLine(to: p(21, 40)); path.addLine(to: p(25, 40))
+                path.addCurve(to: p(25, 46), control1: p(29, 40), control2: p(29, 46))
+                path.addLine(to: p(21, 46))
+                // D
+                path.move(to: p(31, 40)); path.addLine(to: p(33, 40))
+                path.addCurve(to: p(33, 50), control1: p(39.67, 40), control2: p(39.67, 50))
+                path.addLine(to: p(31, 50)); path.closeSubpath()
+                // F
+                path.move(to: p(40, 50)); path.addLine(to: p(40, 40)); path.addLine(to: p(46, 40))
+                path.move(to: p(40, 45)); path.addLine(to: p(45, 45))
             }
-            .padding(.top, 7)
-            .padding(.bottom, 2.5)
-            .padding(.leading, 3)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            return path
         }
-        .frame(width: 17, height: 22)
+    }
+
+    var body: some View {
+        let s: CGFloat = 26 / 64
+        ZStack {
+            PartShape(part: .page).stroke(Color(fixedHex: 0x7C3AED).opacity(0.33), lineWidth: 5 * s)
+            PartShape(part: .page).fill(LinearGradient(
+                colors: [Color(fixedHex: 0x6366F1), Color(fixedHex: 0x7C3AED)],
+                startPoint: UnitPoint(x: 14 / 64, y: 6 / 64), endPoint: UnitPoint(x: 50 / 64, y: 58 / 64)))
+            PartShape(part: .page).stroke(Color(fixedHex: 0xC4B5FD), lineWidth: 1.5 * s)
+            PartShape(part: .fold).fill(Color(fixedHex: 0xE0E7FF))
+            PartShape(part: .lines).stroke(Color.white.opacity(0.8), style: StrokeStyle(lineWidth: 2.5 * s, lineCap: .round))
+            PartShape(part: .letters).stroke(Color.white, style: StrokeStyle(lineWidth: 1.8 * s, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: 26, height: 26)
     }
 }
 
-/// دکمهٔ PDF داخل کادر ویرایش؛ هم‌شکل نسخهٔ اندروید: کپسول گرادیانی نیلی←بنفش با حاشیهٔ روشن و هالهٔ نرم
+/// لمس: کمی تیره و کوچک می‌شود؛ ناحیهٔ لمس کمی از ظاهر بزرگ‌تر است (ظاهر ۳۸، لمس ۴۴)
+private struct PdfChipPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .brightness(configuration.isPressed ? -0.12 : 0)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .padding(3)
+            .contentShape(Capsule())
+            .padding(-3)
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
+/// دکمهٔ PDF داخل کادر ویرایش؛ ابعاد و رنگ‌ها عیناً از نسخهٔ اندروید (bg_pdf_chip / bg_pdf_glow / fragment_studio):
+/// ارتفاع ۳۸ (آیکون ۲۶ + ۶ بالا و پایین)، فاصلهٔ کناری ۱۴ و ۱۰، متن ۱۳ بولد، فاصلهٔ متن و آیکون ۶،
+/// گرادیان افقی indigo600←violet600، حاشیهٔ ۱ با indigo300، هالهٔ بیضی ۹۶×۶۴ با گرادیان شعاعی ۵۲
 struct PdfEditorBadge: View {
     let visible: Bool
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
 
-    private static let indigo = Color(fixedHex: 0x4F46E5)
-    private static let violet = Color(fixedHex: 0x7C3AED)
-    private static let border = Color(fixedHex: 0xA5B4FC)
+    private static let indigo600 = Color(fixedHex: 0x4F46E5)
+    private static let violet600 = Color(fixedHex: 0x7C3AED)
+    private static let indigo300 = Color(fixedHex: 0xA5B4FC)
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 Text("PDF")
-                    .font(.system(size: 21, weight: .heavy))
-                    .tracking(-0.3)
+                    .font(.vazir(13, bold: true))
                     .foregroundColor(.white)
-                PdfMiniDocIcon()
+                PdfAndroidIcon()
             }
-            .padding(.horizontal, 16)
-            .frame(height: 46)
-            .background(
-                Capsule().fill(LinearGradient(colors: [Self.indigo, Self.violet],
-                                              startPoint: .leading, endPoint: .trailing))
-            )
-            .overlay(Capsule().strokeBorder(Self.border.opacity(0.9), lineWidth: 1.5))
-            // هالهٔ نرم لاوندری دور دکمه (در تم تاریک کمی پررنگ‌تر)
-            .shadow(color: Self.violet.opacity(scheme == .dark ? 0.55 : 0.32), radius: 14)
-            .contentShape(Capsule())
+            .padding(.leading, 14)
+            .padding(.trailing, 10)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(LinearGradient(colors: [Self.indigo600, Self.violet600],
+                                                      startPoint: .leading, endPoint: .trailing)))
+            .overlay(Capsule().stroke(Self.indigo300, lineWidth: 1))
         }
-        .buttonStyle(PressStateStyle(shape: Capsule(), layer: .black, pressedOpacity: 0.18))
+        .buttonStyle(PdfChipPressStyle())
+        // هالهٔ نرم پشت دکمه؛ فقط پس‌زمینه است و اندازهٔ دکمه و چیدمان را تغییر نمی‌دهد
+        .background(
+            Ellipse()
+                .fill(RadialGradient(colors: [Self.violet600.opacity(0.4), Self.violet600.opacity(0)],
+                                     center: .center, startRadius: 0, endRadius: 52))
+                .frame(width: 96, height: 64)
+                .allowsHitTesting(false)
+        )
         .opacity(visible ? 1 : 0)
         .scaleEffect(reduceMotion ? 1 : (visible ? 1 : 0.85))
         .allowsHitTesting(visible)
-        .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.2), value: visible)
+        .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.22), value: visible)
         .accessibilityHidden(!visible)
         .accessibilityLabel("انتخاب فایل PDF")
     }
