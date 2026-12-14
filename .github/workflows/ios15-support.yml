@@ -3,6 +3,7 @@ name: Enable iOS 15 support
 # Runs once, when this file is added. It patches the sources, builds them,
 # checks the minimum iOS of the built app, and commits only if the build passed.
 on:
+  workflow_dispatch:
   push:
     paths:
       - ".github/workflows/ios15-support.yml"
