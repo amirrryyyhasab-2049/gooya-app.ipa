@@ -2,7 +2,7 @@ name: Gooya
 options:
   bundleIdPrefix: com.amiryhas
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "15.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"

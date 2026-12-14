@@ -49,6 +49,7 @@ struct MaterialUITextField: UIViewRepresentable {
         if tf.text != text { tf.text = text }
     }
 
+    @available(iOS 16.0, *)
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
         CGSize(width: proposal.width ?? 240, height: 56)
     }
@@ -201,6 +202,7 @@ struct MaterialTextArea: UIViewRepresentable {
         if tv.isScrollEnabled != needsScroll { tv.isScrollEnabled = needsScroll }
     }
 
+    @available(iOS 16.0, *)
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: GooyaRTLTextView, context: Context) -> CGSize? {
         let width = proposal.width ?? 320
         let fit = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))

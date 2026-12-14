@@ -56,7 +56,7 @@ struct StudioView: View {
             .padding(.top, 12)
             .padding(.bottom, 32)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .gooyaDismissKeyboardOnScroll()
         .onAppear { setup() }
         .onDisappear {
             if sourceTextId == nil { settings.draft = text }
