@@ -67,6 +67,9 @@ struct PdfGlyph: View {
 
 /// آیکون برگهٔ PDF؛ بازسازی دقیق ic_pdf.xml نسخهٔ اندروید (viewport ‏۶۴×۶۴)
 private struct PdfAndroidIcon: View {
+    /// ضلع آیکون به نقطه (در اندروید ۲۶dp؛ در iOS با مقیاس صفحه بزرگ می‌شود)
+    let size: CGFloat
+
     private enum Part { case page, fold, lines, letters }
 
     private struct PartShape: Shape {
@@ -115,7 +118,7 @@ private struct PdfAndroidIcon: View {
     }
 
     var body: some View {
-        let s: CGFloat = 26 / 64
+        let s: CGFloat = size / 64
         ZStack {
             PartShape(part: .page).stroke(Color(fixedHex: 0x7C3AED).opacity(0.33), lineWidth: 5 * s)
             PartShape(part: .page).fill(LinearGradient(
@@ -126,7 +129,7 @@ private struct PdfAndroidIcon: View {
             PartShape(part: .lines).stroke(Color.white.opacity(0.8), style: StrokeStyle(lineWidth: 2.5 * s, lineCap: .round))
             PartShape(part: .letters).stroke(Color.white, style: StrokeStyle(lineWidth: 1.8 * s, lineCap: .round, lineJoin: .round))
         }
-        .frame(width: 26, height: 26)
+        .frame(width: size, height: size)
     }
 }
 
@@ -155,17 +158,25 @@ struct PdfEditorBadge: View {
     private static let violet600 = Color(fixedHex: 0x7C3AED)
     private static let indigo300 = Color(fixedHex: 0xA5B4FC)
 
+    /// اندروید با dp و عرض مرجع ۳۶۰ طراحی شده؛ برای اینکه نسبت دکمه به صفحه و کادر ویرایش در آیفون همان بماند،
+    /// همهٔ اندازه‌ها با عرض صفحه مقیاس می‌گیرند (۳۶۰ ← ۱٫۰، ۳۹۳ ← ۱٫۰۹، ۴۳۰ ← ۱٫۱۹) و از ۱٫۲۵ بزرگ‌تر نمی‌شوند.
+    static let scale: CGFloat = min(1.25, max(1.0, UIScreen.main.bounds.width / 360))
+    /// فاصلهٔ دکمه از لبهٔ چپ و پایین کادر ویرایش، مطابق اندازه‌گیری روی اندروید (۵ و ۱۲ dp)
+    static var edgeLeading: CGFloat { 5 * scale }
+    static var edgeBottom: CGFloat { 12 * scale }
+
     var body: some View {
+        let k = Self.scale
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: 6 * k) {
                 Text("PDF")
-                    .font(.vazir(13, bold: true))
+                    .font(.vazir(13 * k, bold: true))
                     .foregroundColor(.white)
-                PdfAndroidIcon()
+                PdfAndroidIcon(size: 26 * k)
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 10)
-            .padding(.vertical, 6)
+            .padding(.leading, 14 * k)
+            .padding(.trailing, 10 * k)
+            .padding(.vertical, 6 * k)
             .background(Capsule().fill(LinearGradient(colors: [Self.indigo600, Self.violet600],
                                                       startPoint: .leading, endPoint: .trailing)))
             .overlay(Capsule().stroke(Self.indigo300, lineWidth: 1))
@@ -175,8 +186,8 @@ struct PdfEditorBadge: View {
         .background(
             Ellipse()
                 .fill(RadialGradient(colors: [Self.violet600.opacity(0.4), Self.violet600.opacity(0)],
-                                     center: .center, startRadius: 0, endRadius: 52))
-                .frame(width: 96, height: 64)
+                                     center: .center, startRadius: 0, endRadius: 52 * k))
+                .frame(width: 96 * k, height: 64 * k)
                 .allowsHitTesting(false)
         )
         .opacity(visible ? 1 : 0)
