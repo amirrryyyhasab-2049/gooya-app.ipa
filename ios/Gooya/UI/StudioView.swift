@@ -156,8 +156,8 @@ struct StudioView: View {
                 .overlay {
                     // گزینهٔ PDF: پایین و سمت چپ کادر؛ فقط Overlay است و اندازهٔ کادر را تغییر نمی‌دهد
                     PdfEditorBadge(visible: text.isBlankText) { pdf.beginPicking() }
-                        .padding(.leading, 10)
-                        .padding(.bottom, 8)
+                        .padding(.leading, PdfEditorBadge.edgeLeading)
+                        .padding(.bottom, PdfEditorBadge.edgeBottom)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                         .environment(\.layoutDirection, .leftToRight)
                 }
