@@ -124,7 +124,7 @@ private struct PdfAndroidIcon: View {
             PartShape(part: .page).fill(LinearGradient(
                 colors: [Color(fixedHex: 0x6366F1), Color(fixedHex: 0x7C3AED)],
                 startPoint: UnitPoint(x: 14 / 64, y: 6 / 64), endPoint: UnitPoint(x: 50 / 64, y: 58 / 64)))
-            PartShape(part: .page).stroke(Color(fixedHex: 0xC4B5FD), lineWidth: 1.5 * s)
+            PartShape(part: .page).stroke(Color(fixedHex: 0xC4B5FD).opacity(0.85), lineWidth: 1.2 * s)
             PartShape(part: .fold).fill(Color(fixedHex: 0xE0E7FF))
             PartShape(part: .lines).stroke(Color.white.opacity(0.8), style: StrokeStyle(lineWidth: 2.5 * s, lineCap: .round))
             PartShape(part: .letters).stroke(Color.white, style: StrokeStyle(lineWidth: 1.8 * s, lineCap: .round, lineJoin: .round))
@@ -161,6 +161,11 @@ struct PdfEditorBadge: View {
     /// اندروید با dp و عرض مرجع ۳۶۰ طراحی شده؛ برای اینکه نسبت دکمه به صفحه و کادر ویرایش در آیفون همان بماند،
     /// همهٔ اندازه‌ها با عرض صفحه مقیاس می‌گیرند (۳۶۰ ← ۱٫۰، ۳۹۳ ← ۱٫۰۹، ۴۳۰ ← ۱٫۱۹) و از ۱٫۲۵ بزرگ‌تر نمی‌شوند.
     static let scale: CGFloat = min(1.25, max(1.0, UIScreen.main.bounds.width / 360))
+    /// روی گوشی اندرویدی که اسکرین‌شات از آن گرفته شده، نوشتهٔ ۱۳sp با اندازهٔ فونت سیستم حدود ۱۲۵٪ نمایش داده می‌شود
+    /// (ارتفاع حروف «PDF» ≈ ۳۱٪ ارتفاع دکمه). برای شبیه‌شدن به همان ظاهر، نوشته در iOS هم به همین نسبت بزرگ‌تر است.
+    static let textBoost: CGFloat = 1.25
+    /// برگهٔ PDF در همان اسکرین‌شات حدود ۹۰٪ اندازهٔ تئوری دیده می‌شود؛ ارتفاع کپسول (۳۸) ثابت می‌ماند
+    static let iconSide: CGFloat = 24
     /// فاصلهٔ دکمه از لبهٔ چپ و پایین کادر ویرایش، مطابق اندازه‌گیری روی اندروید (۵ و ۱۲ dp)
     static var edgeLeading: CGFloat { 5 * scale }
     static var edgeBottom: CGFloat { 12 * scale }
@@ -170,13 +175,13 @@ struct PdfEditorBadge: View {
         Button(action: action) {
             HStack(spacing: 6 * k) {
                 Text("PDF")
-                    .font(.vazir(13 * k, bold: true))
+                    .font(.vazir(13 * k * Self.textBoost, bold: true))
                     .foregroundColor(.white)
-                PdfAndroidIcon(size: 26 * k)
+                PdfAndroidIcon(size: Self.iconSide * k)
             }
             .padding(.leading, 14 * k)
             .padding(.trailing, 10 * k)
-            .padding(.vertical, 6 * k)
+            .padding(.vertical, ((38 - Self.iconSide) / 2) * k)   // ارتفاع کپسول همان ۳۸ می‌ماند
             .background(Capsule().fill(LinearGradient(colors: [Self.indigo600, Self.violet600],
                                                       startPoint: .leading, endPoint: .trailing)))
             .overlay(Capsule().stroke(Self.indigo300, lineWidth: 1))
