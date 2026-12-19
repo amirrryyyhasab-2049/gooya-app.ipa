@@ -1,0 +1,45 @@
+name: Restore iOS 16 minimum
+on:
+  push:
+    paths:
+      - ".github/workflows/revert-ios16.yml"
+permissions:
+  contents: write
+jobs:
+  revert:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+    - name: Restore the four files to the iOS 16 state
+      run: |
+        BASE=70a911d7c82d872959bec7d186ced9f77c82f8a4
+        FILES="ios/project.yml ios/Gooya/UI/Components.swift ios/Gooya/UI/MaterialField.swift ios/Gooya/UI/StudioView.swift"
+        git checkout $BASE -- $FILES
+        echo "--- changed:"; git diff --cached --name-only
+        test "$(git diff --cached --name-only | wc -l)" -eq 4
+    - name: Install XcodeGen
+      run: brew install xcodegen
+    - name: Generate Xcode project
+      working-directory: ios
+      run: xcodegen generate
+    - name: Build for device (no signing)
+      working-directory: ios
+      run: xcodebuild -project Gooya.xcodeproj -scheme Gooya -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+    - name: Check the minimum iOS in the built app
+      run: |
+        APP=$(find ios/build/Build/Products/Release-iphoneos -name "Gooya.app" -type d | head -1)
+        MIN=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist")
+        echo "MinimumOSVersion = $MIN"
+        test "$MIN" = "16.0"
+    - name: Commit the restore and remove this workflow
+      run: |
+        git rm -q .github/workflows/revert-ios16.yml
+        git config user.name "amirrryyyhasab-2049"
+        git config user.email "amirrryyyhasab@gmail.com"
+        git add ios/project.yml ios/Gooya/UI/Components.swift ios/Gooya/UI/MaterialField.swift ios/Gooya/UI/StudioView.swift
+        git commit -m "Restore the minimum iOS to 16"
+        git status --short
+        git push
