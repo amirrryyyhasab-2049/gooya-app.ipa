@@ -92,37 +92,7 @@ struct ChipView: View {
 
 // MARK: - چینش جریانی (ChipGroup)؛ از راست شروع می‌شود
 
-/// چینش ردیفی دکمهها.
-/// روی iOS ۱۶ و بالاتر دقیقاً مثل قبل است؛ روی نسخههای قدیمیتر یک ردیف افقی قابل اسکرول.
-struct FlowLayout<Content: View>: View {
-    var spacing: CGFloat
-    var lineSpacing: CGFloat
-    var rightToLeft: Bool
-    private let content: Content
-
-    init(spacing: CGFloat = 6, lineSpacing: CGFloat = 4, rightToLeft: Bool = true,
-         @ViewBuilder content: () -> Content) {
-        self.spacing = spacing
-        self.lineSpacing = lineSpacing
-        self.rightToLeft = rightToLeft
-        self.content = content()
-    }
-
-    var body: some View {
-        if #available(iOS 16.0, *) {
-            FlowLayout16(spacing: spacing, lineSpacing: lineSpacing, rightToLeft: rightToLeft) {
-                content
-            }
-        } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: spacing) { content }
-            }
-        }
-    }
-}
-
-@available(iOS 16.0, *)
-struct FlowLayout16: Layout {
+struct FlowLayout: Layout {
     var spacing: CGFloat = 6
     var lineSpacing: CGFloat = 4
     var rightToLeft: Bool = true
@@ -429,7 +399,6 @@ struct GooyaTextViewRepresentable: UIViewRepresentable {
         }
     }
 
-    @available(iOS 16.0, *)
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: GooyaRTLTextView, context: Context) -> CGSize? {
         let width = proposal.width ?? 320
         let fit = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
@@ -513,7 +482,6 @@ struct ReaderTextView: UIViewRepresentable {
         tv.attributedText = build()
     }
 
-    @available(iOS 16.0, *)
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
         let width = proposal.width ?? 320
         let fit = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
@@ -669,7 +637,6 @@ struct GooyaTextField: UIViewRepresentable {
         if tf.text != text { tf.text = text }
     }
 
-    @available(iOS 16.0, *)
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
         CGSize(width: proposal.width ?? 240, height: 48)
     }
@@ -688,19 +655,6 @@ struct GooyaTextField: UIViewRepresentable {
         func textFieldShouldReturn(_ textField: UITextField) -> Bool {
             textField.resignFirstResponder()
             return true
-        }
-    }
-}
-
-// MARK: - بستن صفحهکلید با کشیدن صفحه (فقط iOS ۱۶ به بالا)
-
-extension View {
-    @ViewBuilder
-    func gooyaDismissKeyboardOnScroll() -> some View {
-        if #available(iOS 16.0, *) {
-            self.scrollDismissesKeyboard(.interactively)
-        } else {
-            self
         }
     }
 }
