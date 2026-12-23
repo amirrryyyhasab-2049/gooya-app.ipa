@@ -323,55 +323,44 @@ struct PdfImportOverlay: View {
 
 // MARK: - پنجرهٔ انتخاب نوع PDF
 
+/// کارت گزینه؛ مثل اندروید: بدون آیکون، «ساده» با حاشیهٔ ۲ نیلی، دو گزینهٔ دیگر کم‌رنگ (۶۵٪) با نشان «به‌زودی»
 private struct PdfTypeRow: View {
     let title: String
     var subtitle: String? = nil
-    let icon: String
     let enabled: Bool
     let action: () -> Void
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         Button(action: action) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(enabled ? Color.tonalBg : Color.slate200.opacity(0.5))
-                    Image(systemName: icon)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(enabled ? .tonalFg : .slate500)
-                }
-                .frame(width: 40, height: 40)
-
+            HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.vazir(16, bold: true)).foregroundColor(.slate900)
                     if let subtitle = subtitle {
-                        Text(subtitle).font(.vazir(12)).foregroundColor(.slate500)
+                        Text(subtitle)
+                            .font(.vazir(12))
+                            .foregroundColor(.slate500)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer(minLength: 8)
-
-                if enabled {
-                    Image(systemName: "chevron.backward")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.indigo600)
-                } else {
-                    Text("به‌زودی")
-                        .font(.vazir(11, bold: true))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !enabled {
+                    Text(PdfStrings.soonBadge)
+                        .font(.vazir(11))
                         .foregroundColor(.slate500)
-                        .padding(.horizontal, 10)
-                        .frame(height: 24)
-                        .background(Capsule().fill(Color.slate200.opacity(0.7)))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.slate100))
                 }
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 64)
-            .background(shape.fill(Color.surface.opacity(enabled ? 1 : 0.5)))
-            .overlay(shape.stroke(enabled ? Color.indigo600.opacity(0.55) : Color.outline.opacity(0.3), lineWidth: 1))
-            .opacity(enabled ? 1 : 0.6)
+            .padding(14)
+            .opacity(enabled ? 1 : 0.65)
+            .overlay(shape.strokeBorder(enabled ? Color.indigo600 : Color.slate200, lineWidth: enabled ? 2 : 1))
+            .contentShape(shape)
         }
         .buttonStyle(PressStateStyle(shape: shape, layer: enabled ? .indigo600 : .clear,
-                                     pressedOpacity: enabled ? 0.12 : 0))
-        .accessibilityHint(enabled ? "" : "به‌زودی")
+                                     pressedOpacity: enabled ? 0.10 : 0))
+        .accessibilityHint(enabled ? "" : PdfStrings.soonBadge)
     }
 }
 
@@ -383,23 +372,23 @@ private struct PdfTypeDialog: View {
     var body: some View {
         MaterialDialogHost(onDismiss: onClose) {
             DialogScroll {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
-                        PdfGlyph(size: 34)
-                        Text("نوع PDF را انتخاب کنید")
-                            .font(.vazir(19, bold: true))
+                        PdfGlyph(size: 36)
+                        Text(PdfStrings.typeTitle)
+                            .font(.vazir(18, bold: true))
                             .foregroundColor(.slate900)
                         Spacer(minLength: 0)
                         PdfCloseButton(action: onClose)
                     }
-                    PdfTypeRow(title: "ساده", subtitle: "استخراج تمام متن فایل، روی همین دستگاه",
-                               icon: "text.alignright", enabled: true, action: onSimple)
-                    PdfTypeRow(title: "پیشرفته", icon: "sparkles", enabled: false, action: onSoon)
-                    PdfTypeRow(title: "تعاملی", icon: "bubble.left.and.bubble.right.fill", enabled: false, action: onSoon)
+                    PdfTypeRow(title: PdfStrings.simpleTitle, subtitle: PdfStrings.simpleDesc,
+                               enabled: true, action: onSimple)
+                    PdfTypeRow(title: PdfStrings.advancedTitle, enabled: false, action: onSoon)
+                    PdfTypeRow(title: PdfStrings.interactiveTitle, enabled: false, action: onSoon)
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 14)
-                .padding(.bottom, 22)
+                .padding(.top, 12)
+                .padding(.bottom, 12)
             }
         }
     }
@@ -490,7 +479,7 @@ private struct PdfProgressDialog: View {
                         .foregroundColor(.indigo600)
                     PdfProgressBar(fraction: controller.extractionComplete ? 1 : Double(percent) / 100)
                     Text(controller.progress.total > 0
-                         ? "\(Segmenter.faNum(controller.progress.done)) از \(Segmenter.faNum(controller.progress.total)) صفحه"
+                         ? "صفحهٔ \(Segmenter.faNum(controller.progress.done)) از \(Segmenter.faNum(controller.progress.total))"
                          : "در حال باز کردن فایل…")
                         .font(.vazir(13))
                         .foregroundColor(.slate500)
@@ -628,18 +617,11 @@ private struct PdfErrorDialog: View {
                         .font(.vazir(20, bold: true))
                         .foregroundColor(.slate900)
                         .multilineTextAlignment(.center)
-                    Text(PdfStrings.errorBody)
+                    Text(error.userMessage)
                         .font(.vazir(15))
                         .foregroundColor(.onSurfaceVariant)
                         .lineSpacing(5)
                         .multilineTextAlignment(.center)
-                    if let reason = error.friendlyReason {
-                        Text(reason)
-                            .font(.vazir(13))
-                            .foregroundColor(.slate500)
-                            .lineSpacing(4)
-                            .multilineTextAlignment(.center)
-                    }
                     GButton(title: "باشه", kind: .filled(.indigo600), fullWidth: true, action: onClose)
                         .padding(.top, 6)
                 }
