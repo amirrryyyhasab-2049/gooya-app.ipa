@@ -16,18 +16,6 @@ enum PdfImportError: Error, Equatable {
     case transferFailed    // خطا در انتقال متن به ویرایشگر
     case unknown
 
-    /// توضیح کوتاه و قابل‌فهم زیر پیام اصلی؛ nil یعنی فقط پیام استاندارد
-    var friendlyReason: String? {
-        switch self {
-        case .unreadable, .noPages, .pageFailed: return "فایل خراب یا ناقص به نظر می‌رسد."
-        case .encrypted: return "این فایل رمزگذاری یا محافظت شده است."
-        case .noText: return "به نظر می‌رسد این فایل متن قابل‌خواندن ندارد (مثلاً اسکن یا تصویر است)."
-        case .accessLost: return "دسترسی به فایل ممکن نشد."
-        case .outOfMemory: return "حافظهٔ دستگاه برای این فایل کافی نبود."
-        case .cancelled, .transferFailed, .unknown: return nil
-        }
-    }
-
     /// نام کوتاه برای Log (بدون هیچ اطلاعات شخصی)
     var logName: String {
         switch self {
