@@ -9,15 +9,36 @@ enum PdfStrings {
     static let progressTitle = "در حال آماده‌سازی متن شما..."
     static let successTitle = "چه زیبا، تمام شد!"
     static let successBody = "تمام واژه‌های PDF به گویا رسیدند. متن فایل با موفقیت استخراج شد و اکنون در استودیو گفتار منتظر صدای شماست."
+    static let typeTitle = "نوع استخراج PDF"
+    static let simpleTitle = "ساده"
+    static let simpleDesc = "استخراج کامل متن واقعی همهٔ صفحه‌ها؛ تصویرها نادیده گرفته می‌شوند."
+    static let advancedTitle = "پیشرفته"
+    static let interactiveTitle = "تعاملی"
+    static let soonBadge = "به‌زودی"
     static let errorTitle = "استخراج انجام نشد"
+    static let errorNoText = "این PDF متن قابل‌استخراجی ندارد؛ احتمالاً اسکن یا تصویر است و در این نسخه تشخیص متن از تصویر (OCR) پشتیبانی نمی‌شود. لطفاً فایل PDF دیگری را امتحان کنید."
+    static let errorEncrypted = "این فایل رمزگذاری یا محافظت شده و گویا نتوانست آن را باز کند. لطفاً فایل PDF دیگری را امتحان کنید."
+    static let errorMemory = "حافظهٔ دستگاه برای پردازش این فایل کافی نبود. لطفاً فایل کوچک‌تری را امتحان کنید."
     static let errorBody = "متأسفیم، متن این فایل وارد گویا نشد. لطفاً فایل PDF دیگری را امتحان کنید."
     static let largeMessage = "این فایل بیش از ۱۰۰ هزار واژه دارد و انتقال آن ممکن است کمی زمان ببرد. آیا مایلید تمام متن فایل وارد استودیو گفتار شود؟"
     static let largeYes = "بله، تمام متن را منتقل کن"
     static let largeNo = "فعلاً نه"
-    static let replaceTitle = "جایگزینی متن فعلی"
-    static let replaceMessage = "در این فاصله متنی در استودیو گفتار وارد کرده‌اید. آیا مایلید متن فعلی با متن استخراج‌شده از PDF جایگزین شود؟"
-    static let replaceYes = "بله، جایگزین کن"
-    static let replaceNo = "نه، متن من بماند"
+    static let replaceTitle = "جایگزینی متن فعلی؟"
+    static let replaceMessage = "در استودیو گفتار متنی وجود دارد. اگر ادامه دهید، متن PDF جای آن را می‌گیرد."
+    static let replaceYes = "جایگزین کن"
+    static let replaceNo = "متن فعلی بماند"
+}
+
+extension PdfImportError {
+    /// متن پنجرهٔ خطا؛ مثل اندروید فقط سه حالت پیام اختصاصی دارند و بقیه پیام عمومی
+    var userMessage: String {
+        switch self {
+        case .noText: return PdfStrings.errorNoText
+        case .encrypted: return PdfStrings.errorEncrypted
+        case .outOfMemory: return PdfStrings.errorMemory
+        default: return PdfStrings.errorBody
+        }
+    }
 }
 
 extension String {
@@ -53,7 +74,7 @@ final class PdfImportController: ObservableObject {
     static let largeWordLimit = 100_000
     /// عیب‌یابی موقت: با true بودن، دریافت یا لغو انتخاب فایل با یک پیام کوتاه نشان داده می‌شود
     /// (برای تست روی شبیه‌ساز راه دور که دسترسی به فایل Log سخت است). پس از رفع مشکل false کنید.
-    static let diagnosticToasts = true
+    static let diagnosticToasts = false
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var progress = Progress()
